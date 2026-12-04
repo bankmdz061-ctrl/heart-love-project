@@ -8,14 +8,15 @@ $("enterBtn").addEventListener("click",enterSite);$("homeBtn").addEventListener(
 const SUPABASE_URL="https://jielynmwejeudyiqqyoa.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_ibfRdZ6iunoPqjl2MtjTLQ_BCqOyaZX";
 const OWNER_EMAIL="bankmdz061@gmail.com";
+const OWNER_UID="ac61d863-563c-4d25-b771-ffe6b78b916c";
 const supabaseClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let isOwner=false;
 const loginForm=$("ownerLoginForm");
 $("ownerLoginBtn").addEventListener("click",()=>{loginForm.hidden=false;$("ownerLoginBtn").hidden=true;$("ownerLoginStatus").textContent="";});
 $("cancelOwnerLogin").addEventListener("click",()=>{loginForm.hidden=true;$("ownerLoginBtn").hidden=false;loginForm.reset();});
-function setOwnerAccess(user){isOwner=!!user&&user.email?.toLowerCase()===OWNER_EMAIL.toLowerCase();$("ownerSettingsBtn").hidden=!isOwner;$("ownerLogoutBtn").hidden=!isOwner;if(!isOwner)editor.hidden=true;}
+function setOwnerAccess(user){isOwner=!!user&&user.id===OWNER_UID&&user.email?.toLowerCase()===OWNER_EMAIL.toLowerCase();$("ownerSettingsBtn").hidden=!isOwner;$("ownerLogoutBtn").hidden=!isOwner;if(!isOwner)editor.hidden=true;}
 if(supabaseClient){supabaseClient.auth.getSession().then(({data})=>setOwnerAccess(data.session?.user||null));supabaseClient.auth.onAuthStateChange((_event,session)=>setOwnerAccess(session?.user||null));}
-loginForm.addEventListener("submit",async e=>{e.preventDefault();const status=$("ownerLoginStatus");if(!supabaseClient){status.textContent="ระบบเข้าสู่ระบบโหลดไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ";return;}status.textContent="กำลังตรวจสอบบัญชี...";const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("ownerEmail").value.trim(),password:$("ownerPassword").value});if(error){status.textContent="เข้าสู่ระบบไม่สำเร็จ: "+error.message;return;}if(data.user?.email?.toLowerCase()!==OWNER_EMAIL.toLowerCase()){await supabaseClient.auth.signOut();status.textContent="บัญชีนี้ไม่มีสิทธิ์เข้าตั้งค่าเว็บไซต์";return;}setOwnerAccess(data.user);loginForm.hidden=true;$("ownerLoginBtn").hidden=false;loginForm.reset();status.textContent="";if(!landing.hidden){enterSite();}else{editor.hidden=false;$("ownerSettingsBtn").hidden=false;$("ownerLogoutBtn").hidden=false;} });
+loginForm.addEventListener("submit",async e=>{e.preventDefault();const status=$("ownerLoginStatus");if(!supabaseClient){status.textContent="ระบบเข้าสู่ระบบโหลดไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ";return;}status.textContent="กำลังตรวจสอบบัญชี...";const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("ownerEmail").value.trim(),password:$("ownerPassword").value});if(error){status.textContent="เข้าสู่ระบบไม่สำเร็จ: "+error.message;return;}if(data.user?.id!==OWNER_UID||data.user?.email?.toLowerCase()!==OWNER_EMAIL.toLowerCase()){await supabaseClient.auth.signOut();status.textContent="บัญชีนี้ไม่มีสิทธิ์เข้าตั้งค่าเว็บไซต์";return;}setOwnerAccess(data.user);loginForm.hidden=true;$("ownerLoginBtn").hidden=false;loginForm.reset();status.textContent="";if(!landing.hidden){enterSite();}else{editor.hidden=false;$("ownerSettingsBtn").hidden=false;$("ownerLogoutBtn").hidden=false;} });
 $("ownerSettingsBtn").addEventListener("click",()=>{if(isOwner)editor.hidden=!editor.hidden;});
 $("ownerLogoutBtn").addEventListener("click",async()=>{await supabaseClient?.auth.signOut();setOwnerAccess(null);editor.hidden=true;$("ownerSettingsBtn").hidden=true;$("ownerLogoutBtn").hidden=true;});
 const defaults={name:"ALEX DEV",main:"TU & YO",sub:"I Love You",bottom:"FOREVER IN MY HEART",accent:"#ff28a8",bg:"#16051b",line:"#ffd6f4",heart:"classic",effect:"stars",speed:"normal"};
@@ -65,8 +66,8 @@ async function loadSharedSettings(){
    const shared={...data.settings};
    const photo=shared.photo;delete shared.photo;
    applyConfig(shared);
-   if(typeof photo==="string"&&photo.startsWith("data:"))$("couplePhoto").src=photo;
-   try{localStorage.setItem("lovePageSettings",JSON.stringify(data.settings));if(photo)localStorage.setItem("lovePagePhoto",photo);}catch(e){}
+   if(typeof photo==="string"&&photo.startsWith("data:")){$("couplePhoto").src=photo;}else{$("couplePhoto").src="photo-placeholder.svg";}
+   try{localStorage.setItem("lovePageSettings",JSON.stringify(data.settings));if(photo)localStorage.setItem("lovePagePhoto",photo);else localStorage.removeItem("lovePagePhoto");}catch(e){}
   }
  }catch(e){
   $("saveHint").textContent="โหลดค่าระบบกลางไม่สำเร็จ: "+(e?.message||"เกิดข้อผิดพลาด");
@@ -77,11 +78,13 @@ $("photoInput").addEventListener("change",e=>{
  const f=e.target.files?.[0];if(!f)return;if(!f.type.startsWith("image/"))return alert("กรุณาเลือกไฟล์รูปภาพ");
  const reader=new FileReader();reader.onload=()=>{$("couplePhoto").src=reader.result;persist();};reader.readAsDataURL(f);
 });
-function reset(){
+async function reset(){
  applyConfig({nameInput:defaults.name,mainInput:defaults.main,subInput:defaults.sub,bottomInput:defaults.bottom,accentInput:defaults.accent,bgInput:defaults.bg,lineInput:defaults.line,heartStyle:defaults.heart,effectStyle:defaults.effect,speedInput:defaults.speed});
  $("photoInput").value="";$("couplePhoto").src="photo-placeholder.svg";$("backgroundMusic").pause();$("backgroundMusic").removeAttribute("src");$("musicStatus").textContent="ยังไม่ได้เลือกเพลง";$("musicBtn").textContent="▶ เล่นเพลง";
  try{localStorage.removeItem("lovePageSettings");localStorage.removeItem("lovePagePhoto");}catch(e){}
- $("saveHint").textContent="คืนค่าเริ่มต้นแล้ว";
+ $("saveHint").textContent="กำลังบันทึกค่าเริ่มต้น...";
+ await persist();
+ if(isOwner)$("saveHint").textContent="คืนค่าเริ่มต้นและบันทึกไปยังระบบกลางแล้ว";
 }
 $("resetBtn").addEventListener("click",reset);
 try{const saved=JSON.parse(localStorage.getItem("lovePageSettings")||"null");if(saved)applyConfig(saved);const photo=localStorage.getItem("lovePagePhoto");if(photo)$("couplePhoto").src=photo;}catch(e){}
