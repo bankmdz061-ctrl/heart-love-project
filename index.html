@@ -1,158 +1,151 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#16051b">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Love You</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16051b">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Love You</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <section class="landing" id="landing">
-    <div class="landing-card">
-      <div class="landing-kicker">A LITTLE PLACE FOR LOVE</div>
-      <div class="landing-heart" aria-hidden="true">♥</div>
-      <h1 id="landingTitle">ยินดีต้อนรับ</h1>
-      <p>มีข้อความพิเศษรอคุณอยู่ข้างใน</p>
-      <button id="enterBtn" type="button">
-        เปิดดูหน้าเว็บไซต์ <span aria-hidden="true">→</span>
-      </button>
-      <small>กดปุ่มเพื่อเข้าสู่หน้า Love</small>
+<section class="landing" id="landing">
+  <div class="landing-card">
+    <div class="landing-kicker">A LITTLE PLACE FOR LOVE</div>
+    <div class="landing-heart" aria-hidden="true">♥</div>
+    <h1 id="landingTitle">ยินดีต้อนรับ</h1>
+    <p>มีข้อความพิเศษรอคุณอยู่ข้างใน</p>
+    <button id="enterBtn" type="button">เปิดดูหน้าเว็บไซต์ <span aria-hidden="true">→</span></button>
+    <small>กดปุ่มเพื่อเข้าสู่หน้า Love</small>
 
-      <button id="ownerLoginBtn" class="owner-login-link" type="button">
-        เข้าสู่ระบบเจ้าของเว็บ
-      </button>
+    <button id="ownerLoginBtn" class="owner-login-link" type="button">เข้าสู่ระบบเจ้าของเว็บ</button>
 
-      <form id="ownerLoginForm" class="owner-login-form" hidden>
-        <label>
-          อีเมล
-          <input id="ownerEmail" type="email" autocomplete="username" required>
-        </label>
-        <label>
-          รหัสผ่าน
-          <input id="ownerPassword" type="password" autocomplete="current-password" required>
-        </label>
-        <div class="owner-login-actions">
-          <button type="submit">เข้าสู่ระบบ</button>
-          <button id="cancelOwnerLogin" class="secondary" type="button">ยกเลิก</button>
-        </div>
-        <small id="ownerLoginStatus" role="status"></small>
-      </form>
-    </div>
-  </section>
-
-  <header class="topbar" id="siteTopbar" hidden>
-    <span id="headerName">ALEX DEV</span>
-    <button id="ownerSettingsBtn" type="button" hidden>ตั้งค่าเจ้าของเว็บ</button>
-    <button id="ownerLogoutBtn" class="secondary" type="button" hidden>ออกจากระบบ</button>
-  </header>
-
-  <main class="scene" id="scene" hidden>
-    <canvas id="stars" aria-hidden="true"></canvas>
-    <div class="glow glow-one"></div>
-    <div class="glow glow-two"></div>
-
-    <div class="heart-wrap" id="heartWrap">
-      <svg class="heart-outline" viewBox="0 0 300 270" aria-hidden="true">
-        <path d="M150 250 C115 214 18 150 18 83 C18 35 77 9 117 39 C134 51 145 67 150 78 C155 67 166 51 183 39 C223 9 282 35 282 83 C282 150 185 214 150 250Z"/>
-      </svg>
-      <div class="heart-photo">
-        <img id="couplePhoto" src="photo-placeholder.svg" alt="รูปภาพที่เลือก">
+    <form id="ownerLoginForm" class="owner-login-form" hidden>
+      <label>อีเมล
+        <input id="ownerEmail" type="email" autocomplete="username" required>
+      </label>
+      <label>รหัสผ่าน
+        <input id="ownerPassword" type="password" autocomplete="current-password" required>
+      </label>
+      <div class="owner-login-actions">
+        <button type="submit">เข้าสู่ระบบ</button>
+        <button id="cancelOwnerLogin" class="secondary" type="button">ยกเลิก</button>
       </div>
-      <div class="message">
-        <p id="mainMessage">TU &amp; YO</p>
-        <small id="subMessage">I Love You</small>
-      </div>
-      <div class="sparkle sparkle-a">✦</div>
-      <div class="sparkle sparkle-b">✧</div>
+      <small id="ownerLoginStatus" role="status"></small>
+    </form>
+  </div>
+</section>
+
+<header class="topbar" id="siteTopbar" hidden>
+  <span id="headerName">ALEX DEV</span>
+  <button id="ownerSettingsBtn" type="button" hidden>ตั้งค่าเจ้าของเว็บ</button>
+  <button id="ownerLogoutBtn" class="secondary" type="button" hidden>ออกจากระบบ</button>
+</header>
+
+<main class="scene" id="scene" hidden>
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div class="glow glow-one"></div>
+  <div class="glow glow-two"></div>
+
+  <div class="heart-wrap" id="heartWrap">
+    <svg class="heart-outline" viewBox="0 0 300 270" aria-hidden="true">
+      <path d="M150 250 C115 214 18 150 18 83 C18 35 77 9 117 39 C134 51 145 67 150 78 C155 67 166 51 183 39 C223 9 282 35 282 83 C282 150 185 214 150 250Z"/>
+    </svg>
+    <div class="heart-photo">
+      <img id="couplePhoto" src="photo-placeholder.svg" alt="รูปภาพที่เลือก">
     </div>
-
-    <div class="bottom-note" id="bottomNote">FOREVER IN MY HEART</div>
-  </main>
-
-  <section class="editor" id="editor" hidden>
-    <div class="editor-head">
-      <button id="homeBtn" class="secondary home-btn" type="button">← กลับหน้าหลัก</button>
-      <span class="lights"><i></i><i></i><i></i></span>
-      <b>ปรับแต่งหน้า Love</b>
+    <div class="message">
+      <p id="mainMessage">TU &amp; YO</p>
+      <small id="subMessage">I Love You</small>
     </div>
+    <div class="sparkle sparkle-a">✦</div>
+    <div class="sparkle sparkle-b">✧</div>
+  </div>
 
-    <div class="panel">
-      <h2>ข้อความและรูปภาพ</h2>
-      <div class="fields">
-        <label>ชื่อด้านบน<input id="nameInput" value="ALEX DEV"></label>
-        <label>ข้อความหลัก<input id="mainInput" value="TU &amp; YO"></label>
-        <label>ข้อความรอง<input id="subInput" value="I Love You"></label>
-        <label>ข้อความด้านล่าง<input id="bottomInput" value="FOREVER IN MY HEART"></label>
-        <label class="wide">เลือกรูปภาพตรงกลาง<input id="photoInput" type="file" accept="image/*"></label>
-      </div>
+  <div class="bottom-note" id="bottomNote">FOREVER IN MY HEART</div>
+</main>
+
+<section class="editor" id="editor" hidden>
+  <div class="editor-head">
+    <button id="homeBtn" class="secondary home-btn" type="button">← กลับหน้าหลัก</button>
+    <span class="lights"><i></i><i></i><i></i></span>
+    <b>ปรับแต่งหน้า Love</b>
+  </div>
+
+  <div class="panel">
+    <h2>ข้อความและรูปภาพ</h2>
+    <div class="fields">
+      <label>ชื่อด้านบน<input id="nameInput" value="ALEX DEV"></label>
+      <label>ข้อความหลัก<input id="mainInput" value="TU &amp; YO"></label>
+      <label>ข้อความรอง<input id="subInput" value="I Love You"></label>
+      <label>ข้อความด้านล่าง<input id="bottomInput" value="FOREVER IN MY HEART"></label>
+      <label class="wide">เลือกรูปภาพตรงกลาง<input id="photoInput" type="file" accept="image/*"></label>
     </div>
+  </div>
 
-    <div class="panel">
-      <h2>สีและเอฟเฟกต์</h2>
-      <div class="fields">
-        <label>สีหลัก<input id="accentInput" type="color" value="#ff28a8"></label>
-        <label>สีพื้นหลัง<input id="bgInput" type="color" value="#16051b"></label>
-        <label>สีเส้นหัวใจ<input id="lineInput" type="color" value="#ffd6f4"></label>
-        <label>รูปแบบหัวใจ
-          <select id="heartStyle">
-            <option value="classic">หัวใจคลาสสิก</option>
-            <option value="soft">หัวใจเส้นนุ่ม</option>
-            <option value="glow">หัวใจเรืองแสง</option>
-          </select>
-        </label>
-        <label>เอฟเฟกต์
-          <select id="effectStyle">
-            <option value="stars">ดาวระยิบระยับ</option>
-            <option value="hearts">หัวใจลอย</option>
-            <option value="both">ดาวและหัวใจลอย</option>
-            <option value="none">ปิดเอฟเฟกต์</option>
-          </select>
-        </label>
-        <label>ความเร็ว
-          <select id="speedInput">
-            <option value="slow">ช้า</option>
-            <option value="normal" selected>ปกติ</option>
-            <option value="fast">เร็ว</option>
-          </select>
-        </label>
-      </div>
+  <div class="panel">
+    <h2>สีและเอฟเฟกต์</h2>
+    <div class="fields">
+      <label>สีหลัก<input id="accentInput" type="color" value="#ff28a8"></label>
+      <label>สีพื้นหลัง<input id="bgInput" type="color" value="#16051b"></label>
+      <label>สีเส้นหัวใจ<input id="lineInput" type="color" value="#ffd6f4"></label>
+      <label>รูปแบบหัวใจ
+        <select id="heartStyle">
+          <option value="classic">หัวใจคลาสสิก</option>
+          <option value="soft">หัวใจเส้นนุ่ม</option>
+          <option value="glow">หัวใจเรืองแสง</option>
+        </select>
+      </label>
+      <label>เอฟเฟกต์
+        <select id="effectStyle">
+          <option value="stars">ดาวระยิบระยับ</option>
+          <option value="hearts">หัวใจลอย</option>
+          <option value="both">ดาวและหัวใจลอย</option>
+          <option value="none">ปิดเอฟเฟกต์</option>
+        </select>
+      </label>
+      <label>ความเร็ว
+        <select id="speedInput">
+          <option value="slow">ช้า</option>
+          <option value="normal" selected>ปกติ</option>
+          <option value="fast">เร็ว</option>
+        </select>
+      </label>
     </div>
+  </div>
 
-    <div class="panel">
-      <h2>เพลงพื้นหลัง</h2>
-      <div class="fields">
-        <label class="wide">เลือกไฟล์เพลงจากเครื่อง<input id="musicInput" type="file" accept="audio/*"></label>
-      </div>
-      <div class="actions">
-        <button id="musicBtn" class="secondary" type="button">▶ เล่นเพลง</button>
-        <span class="small" id="musicStatus">ยังไม่ได้เลือกเพลง</span>
-      </div>
-      <audio id="backgroundMusic" loop></audio>
+  <div class="panel">
+    <h2>เพลงพื้นหลัง</h2>
+    <div class="fields">
+      <label class="wide">เลือกไฟล์เพลงจากเครื่อง<input id="musicInput" type="file" accept="audio/*"></label>
     </div>
-
     <div class="actions">
-      <button id="resetBtn" class="secondary" type="button">คืนค่าเริ่มต้น</button>
-      <button id="saveBtn" type="button">บันทึกการตั้งค่า</button>
+      <button id="musicBtn" class="secondary" type="button">▶ เล่นเพลง</button>
+      <span class="small" id="musicStatus">ยังไม่ได้เลือกเพลง</span>
     </div>
+    <audio id="backgroundMusic" loop></audio>
+  </div>
 
-    <div class="actions">
-      <button id="imageBtn" class="secondary" type="button">บันทึกภาพหน้าเว็บ</button>
-      <button id="shareBtn" type="button">แชร์เว็บไซต์</button>
-    </div>
+  <div class="actions">
+    <button id="resetBtn" class="secondary" type="button">คืนค่าเริ่มต้น</button>
+    <button id="saveBtn" type="button">บันทึกการตั้งค่า</button>
+  </div>
 
-    <p class="hint" id="saveHint">
-      การตั้งค่าและรูปภาพจะบันทึกไปยังระบบกลางเมื่อเข้าสู่ระบบเจ้าของเว็บ เพลงพื้นหลังเลือกเล่นได้เฉพาะเครื่องที่เปิดเว็บ
-    </p>
-  </section>
+  <div class="actions">
+    <button id="imageBtn" class="secondary" type="button">บันทึกภาพหน้าเว็บ</button>
+    <button id="shareBtn" type="button">แชร์เว็บไซต์</button>
+  </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="script.js"></script>
+  <p class="hint" id="saveHint">
+    การตั้งค่าและรูปภาพจะบันทึกไปยังระบบกลางเมื่อเข้าสู่ระบบเจ้าของเว็บ เพลงพื้นหลังเลือกเล่นได้เฉพาะเครื่องที่เปิดเว็บ
+  </p>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="script.js"></script>
 
 </body>
 </html>
-
