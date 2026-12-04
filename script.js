@@ -35,11 +35,42 @@ function currentSettings(){const c={};pairs.forEach(([id])=>c[id]=$(id).value);c
 function applyConfig(c){pairs.forEach(([id,target])=>{if(c[id]!==undefined)$(id).value=c[id];$(target).textContent=$(id).value;});$("landingTitle").textContent=$("mainInput").value||"ยินดีต้อนรับ";configIds.forEach(id=>{if(c[id]!==undefined)$(id).value=c[id];});apply();}
 async function persist(){
  try{
-  localStorage.setItem("lovePageSettings",JSON.stringify(currentSettings()));
+  const settings=currentSettings();
   const photo=$("couplePhoto").src;
+  if(photo.startsWith("data:"))settings.photo=photo;
+  localStorage.setItem("lovePageSettings",JSON.stringify(settings));
   if(photo.startsWith("data:"))localStorage.setItem("lovePagePhoto",photo);
-  $("saveHint").textContent="บันทึกข้อความ สี และรูปภาพแล้วในเบราว์เซอร์นี้";
- }catch(e){$("saveHint").textContent="พื้นที่จัดเก็บเต็มหรือรูปใหญ่เกินไป ลองใช้รูปขนาดเล็กลง";}
+  if(!isOwner||!supabaseClient){
+   $("saveHint").textContent="บันทึกไว้ในเบราว์เซอร์นี้เท่านั้น กรุณาเข้าสู่ระบบเจ้าของเว็บเพื่อบันทึกให้ทุกคนเห็น";
+   return;
+  }
+  if(settings.photo && settings.photo.length > 2500000){
+   $("saveHint").textContent="รูปมีขนาดใหญ่เกินไป กรุณาเลือกรูปที่มีขนาดเล็กลง แล้วบันทึกอีกครั้ง";
+   return;
+  }
+  $("saveHint").textContent="กำลังบันทึกไปยังระบบกลาง...";
+  const {error}=await supabaseClient.from("love_settings").upsert({id:1,settings,updated_at:new Date().toISOString()},{onConflict:"id"});
+  if(error)throw error;
+  $("saveHint").textContent="บันทึกไปยังระบบกลางแล้ว ผู้เข้าชมทุกคนจะเห็นการตั้งค่านี้";
+ }catch(e){
+  $("saveHint").textContent="บันทึกไม่สำเร็จ: "+(e?.message||"เกิดข้อผิดพลาด");
+ }
+}
+async function loadSharedSettings(){
+ try{
+  if(!supabaseClient)return;
+  const {data,error}=await supabaseClient.from("love_settings").select("settings").eq("id",1).maybeSingle();
+  if(error)throw error;
+  if(data?.settings){
+   const shared={...data.settings};
+   const photo=shared.photo;delete shared.photo;
+   applyConfig(shared);
+   if(typeof photo==="string"&&photo.startsWith("data:"))$("couplePhoto").src=photo;
+   try{localStorage.setItem("lovePageSettings",JSON.stringify(data.settings));if(photo)localStorage.setItem("lovePagePhoto",photo);}catch(e){}
+  }
+ }catch(e){
+  $("saveHint").textContent="โหลดค่าระบบกลางไม่สำเร็จ: "+(e?.message||"เกิดข้อผิดพลาด");
+ }
 }
 $("saveBtn").addEventListener("click",persist);
 $("photoInput").addEventListener("change",e=>{
@@ -54,6 +85,7 @@ function reset(){
 }
 $("resetBtn").addEventListener("click",reset);
 try{const saved=JSON.parse(localStorage.getItem("lovePageSettings")||"null");if(saved)applyConfig(saved);const photo=localStorage.getItem("lovePagePhoto");if(photo)$("couplePhoto").src=photo;}catch(e){}
+loadSharedSettings();
 
 // Background music is selected by the visitor; browsers require a user gesture to play.
 const audio=$("backgroundMusic");
