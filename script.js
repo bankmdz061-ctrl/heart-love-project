@@ -1,6 +1,5 @@
 
 const $ = id => document.getElementById(id);
-
 const landing = $("landing");
 const topbar = $("siteTopbar");
 const scene = $("scene");
@@ -19,18 +18,15 @@ const supabaseClient = window.supabase?.createClient(
 let isOwner = false;
 const loginForm = $("ownerLoginForm");
 
-// Enter website
+// Enter and leave website
 function enterSite() {
   landing.hidden = true;
   topbar.hidden = false;
   scene.hidden = false;
   editor.hidden = !isOwner;
-
   $("ownerSettingsBtn").hidden = !isOwner;
   $("ownerLogoutBtn").hidden = !isOwner;
-
   window.scrollTo({ top: 0, behavior: "smooth" });
-  setTimeout(resize, 50);
 }
 
 function goHome() {
@@ -38,7 +34,6 @@ function goHome() {
   topbar.hidden = true;
   scene.hidden = true;
   editor.hidden = true;
-
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -134,6 +129,11 @@ function showPasswordRecovery() {
       return;
     }
 
+    if (!supabaseClient) {
+      status.textContent = "ระบบเชื่อมต่อไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ";
+      return;
+    }
+
     button.disabled = true;
     status.textContent = "กำลังตรวจสอบบัญชี...";
 
@@ -165,7 +165,12 @@ function showPasswordRecovery() {
       await supabaseClient.auth.signOut();
 
       setTimeout(() => {
-        history.replaceState(null, "", location.pathname + location.search);
+        box.remove();
+        history.replaceState(
+          null,
+          "",
+          location.pathname + location.search
+        );
         location.reload();
       }, 1800);
 
@@ -173,10 +178,24 @@ function showPasswordRecovery() {
       status.textContent =
         "เปลี่ยนรหัสผ่านไม่สำเร็จ: " +
         (error?.message || "เกิดข้อผิดพลาด");
+
       button.disabled = false;
     }
   });
 }
+
+// Owner login controls
+$("ownerLoginBtn").addEventListener("click", () => {
+  loginForm.hidden = false;
+  $("ownerLoginBtn").hidden = true;
+  $("ownerLoginStatus").textContent = "";
+});
+
+$("cancelOwnerLogin").addEventListener("click", () => {
+  loginForm.hidden = true;
+  $("ownerLoginBtn").hidden = false;
+  loginForm.reset();
+});
 
 // Owner access
 function setOwnerAccess(user) {
@@ -186,7 +205,8 @@ function setOwnerAccess(user) {
 
   $("ownerSettingsBtn").hidden = !isOwner;
   $("ownerLogoutBtn").hidden = !isOwner;
-  editor.hidden = !isOwner || scene.hidden;
+
+  if (!isOwner) editor.hidden = true;
 }
 
 // Supabase authentication
@@ -211,25 +231,14 @@ if (supabaseClient) {
 }
 
 // Owner login
-$("ownerLoginBtn").addEventListener("click", () => {
-  loginForm.hidden = false;
-  $("ownerLoginBtn").hidden = true;
-  $("ownerLoginStatus").textContent = "";
-});
-
-$("cancelOwnerLogin").addEventListener("click", () => {
-  loginForm.hidden = true;
-  $("ownerLoginBtn").hidden = false;
-  loginForm.reset();
-});
-
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
 
   const status = $("ownerLoginStatus");
 
   if (!supabaseClient) {
-    status.textContent = "ระบบเข้าสู่ระบบโหลดไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ";
+    status.textContent =
+      "ระบบเข้าสู่ระบบโหลดไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ";
     return;
   }
 
@@ -269,6 +278,7 @@ loginForm.addEventListener("submit", async event => {
   }
 });
 
+// Owner settings
 $("ownerSettingsBtn").addEventListener("click", () => {
   if (isOwner) editor.hidden = !editor.hidden;
 });
@@ -301,8 +311,12 @@ const pairs = [
 ];
 
 const configIds = [
-  "accentInput", "bgInput", "lineInput",
-  "heartStyle", "effectStyle", "speedInput"
+  "accentInput",
+  "bgInput",
+  "lineInput",
+  "heartStyle",
+  "effectStyle",
+  "speedInput"
 ];
 
 function bindText() {
@@ -320,6 +334,7 @@ $("mainInput").addEventListener("input", () => {
     $("mainInput").value || "ยินดีต้อนรับ";
 });
 
+// Apply visual settings
 function apply() {
   const root = document.documentElement.style;
 
@@ -327,32 +342,43 @@ function apply() {
   root.setProperty("--deep", $("bgInput").value);
   root.setProperty("--line", $("lineInput").value);
 
-  $("heartWrap").className = "heart-wrap " + $("heartStyle").value;
+  $("heartWrap").className =
+    "heart-wrap " + $("heartStyle").value;
 
   root.setProperty(
     "--speed",
-    $("speedInput").value === "slow" ? "4s" :
-    $("speedInput").value === "fast" ? "1.1s" : "2.5s"
+    $("speedInput").value === "slow"
+      ? "4s"
+      : $("speedInput").value === "fast"
+        ? "1.1s"
+        : "2.5s"
   );
 }
 
 configIds.forEach(id => {
   $(id).addEventListener("input", apply);
-  $(id).addEventListener("change", apply);
 });
 
 function currentSettings() {
   const config = {};
 
-  pairs.forEach(([id]) => config[id] = $(id).value);
-  configIds.forEach(id => config[id] = $(id).value);
+  pairs.forEach(([id]) => {
+    config[id] = $(id).value;
+  });
+
+  configIds.forEach(id => {
+    config[id] = $(id).value;
+  });
 
   return config;
 }
 
 function applyConfig(config) {
   pairs.forEach(([id, target]) => {
-    if (config[id] !== undefined) $(id).value = config[id];
+    if (config[id] !== undefined) {
+      $(id).value = config[id];
+    }
+
     $(target).textContent = $(id).value;
   });
 
@@ -360,7 +386,9 @@ function applyConfig(config) {
     $("mainInput").value || "ยินดีต้อนรับ";
 
   configIds.forEach(id => {
-    if (config[id] !== undefined) $(id).value = config[id];
+    if (config[id] !== undefined) {
+      $(id).value = config[id];
+    }
   });
 
   apply();
@@ -372,9 +400,14 @@ async function persist() {
     const settings = currentSettings();
     const photo = $("couplePhoto").src;
 
-    if (photo.startsWith("data:")) settings.photo = photo;
+    if (photo.startsWith("data:")) {
+      settings.photo = photo;
+    }
 
-    localStorage.setItem("lovePageSettings", JSON.stringify(settings));
+    localStorage.setItem(
+      "lovePageSettings",
+      JSON.stringify(settings)
+    );
 
     if (photo.startsWith("data:")) {
       localStorage.setItem("lovePagePhoto", photo);
@@ -390,7 +423,7 @@ async function persist() {
 
     if (settings.photo && settings.photo.length > 2500000) {
       $("saveHint").textContent =
-        "รูปมีขนาดใหญ่เกินไป กรุณาเลือกรูปที่มีขนาดเล็กลง";
+        "รูปมีขนาดใหญ่เกินไป กรุณาเลือกรูปที่มีขนาดเล็กลง แล้วบันทึกอีกครั้ง";
       return;
     }
 
@@ -398,11 +431,14 @@ async function persist() {
 
     const { error } = await supabaseClient
       .from("love_settings")
-      .upsert({
-        id: 1,
-        settings,
-        updated_at: new Date().toISOString()
-      }, { onConflict: "id" });
+      .upsert(
+        {
+          id: 1,
+          settings,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: "id" }
+      );
 
     if (error) throw error;
 
@@ -435,24 +471,29 @@ async function loadSharedSettings() {
 
       applyConfig(shared);
 
-      $("couplePhoto").src =
-        typeof photo === "string" && photo.startsWith("data:")
-          ? photo : "photo-placeholder.svg";
+      if (typeof photo === "string" && photo.startsWith("data:")) {
+        $("couplePhoto").src = photo;
+      }
 
-      localStorage.setItem(
-        "lovePageSettings",
-        JSON.stringify(data.settings)
-      );
+      try {
+        localStorage.setItem(
+          "lovePageSettings",
+          JSON.stringify(data.settings)
+        );
 
-      if (photo) {
-        localStorage.setItem("lovePagePhoto", photo);
-      } else {
-        localStorage.removeItem("lovePagePhoto");
+        if (photo) {
+          localStorage.setItem("lovePagePhoto", photo);
+        } else {
+          localStorage.removeItem("lovePagePhoto");
+        }
+      } catch (storageError) {
+        console.warn("Local storage error:", storageError);
       }
     }
   } catch (error) {
     $("saveHint").textContent =
-      "โหลดค่าระบบกลางไม่สำเร็จ: " + (error?.message || "เกิดข้อผิดพลาด");
+      "โหลดค่าระบบกลางไม่สำเร็จ: " +
+      (error?.message || "เกิดข้อผิดพลาด");
   }
 }
 
@@ -469,15 +510,17 @@ $("photoInput").addEventListener("change", event => {
   }
 
   const reader = new FileReader();
+
   reader.onload = () => {
     $("couplePhoto").src = reader.result;
     persist();
   };
+
   reader.readAsDataURL(file);
 });
 
 // Reset settings
-async function reset() {
+function reset() {
   applyConfig({
     nameInput: defaults.name,
     mainInput: defaults.main,
@@ -493,23 +536,17 @@ async function reset() {
 
   $("photoInput").value = "";
   $("couplePhoto").src = "photo-placeholder.svg";
-
   $("backgroundMusic").pause();
   $("backgroundMusic").removeAttribute("src");
-
   $("musicStatus").textContent = "ยังไม่ได้เลือกเพลง";
   $("musicBtn").textContent = "▶ เล่นเพลง";
 
-  localStorage.removeItem("lovePageSettings");
-  localStorage.removeItem("lovePagePhoto");
+  try {
+    localStorage.removeItem("lovePageSettings");
+    localStorage.removeItem("lovePagePhoto");
+  } catch (error) {}
 
-  $("saveHint").textContent = "กำลังบันทึกค่าเริ่มต้น...";
-  await persist();
-
-  if (isOwner) {
-    $("saveHint").textContent =
-      "คืนค่าเริ่มต้นและบันทึกไปยังระบบกลางแล้ว";
-  }
+  $("saveHint").textContent = "คืนค่าเริ่มต้นแล้ว";
 }
 
 $("resetBtn").addEventListener("click", reset);
@@ -524,7 +561,6 @@ try {
 
   const photo = localStorage.getItem("lovePagePhoto");
   if (photo) $("couplePhoto").src = photo;
-
 } catch (error) {
   console.error("Local settings error:", error);
 }
@@ -622,7 +658,6 @@ $("shareBtn").addEventListener("click", async () => {
 // Sparkles and floating hearts
 const canvas = $("stars");
 const ctx = canvas.getContext("2d");
-
 let stars = [];
 
 function resize() {
@@ -631,7 +666,6 @@ function resize() {
 
   canvas.width = rect.width * d;
   canvas.height = rect.height * d;
-
   ctx.setTransform(d, 0, 0, d, 0, 0);
 
   stars = Array.from({ length: 115 }, () => ({
@@ -653,7 +687,9 @@ function draw() {
     for (const point of stars) {
       point.a += point.s;
 
-      if (point.a > 1 || point.a < 0.15) point.s *= -1;
+      if (point.a > 1 || point.a < 0.15) {
+        point.s *= -1;
+      }
 
       ctx.globalAlpha = Math.max(0.12, Math.min(1, point.a));
       ctx.fillStyle = "#fff";
@@ -684,3 +720,5 @@ setInterval(() => {
   $("scene").appendChild(element);
   setTimeout(() => element.remove(), 9500);
 }, 650);
+
+
