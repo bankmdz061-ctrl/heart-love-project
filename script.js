@@ -6,10 +6,8 @@ const topbar = $("siteTopbar");
 const scene = $("scene");
 const editor = $("editor");
 
-// Supabase configuration
 const SUPABASE_URL = "https://jielynmwejeudyiqqyoa.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ibfRdZ6iunoPqjl2MtjTLQ_BCqOyaZX";
-
 const OWNER_EMAIL = "bankmdz061@gmail.com";
 const OWNER_UID = "ac61d863-563c-4d25-b771-ffe6b78b916c";
 
@@ -47,15 +45,13 @@ function goHome() {
 $("enterBtn").addEventListener("click", enterSite);
 $("homeBtn").addEventListener("click", goHome);
 
-// Password recovery link detection
+// Recovery link detection
 function isRecoveryLink() {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
 
-  return (
-    hash.get("type") === "recovery" ||
-    query.get("type") === "recovery"
-  );
+  return hash.get("type") === "recovery" ||
+         query.get("type") === "recovery";
 }
 
 // Password recovery form
@@ -64,68 +60,50 @@ function showPasswordRecovery() {
 
   const box = document.createElement("div");
   box.id = "passwordRecoveryBox";
-
   box.style.cssText = `
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: rgba(0,0,0,.9);
+    position:fixed;
+    inset:0;
+    z-index:99999;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    background:rgba(0,0,0,.9);
   `;
 
   box.innerHTML = `
     <form id="passwordRecoveryForm"
       style="
-        background: #24102c;
-        color: white;
-        padding: 28px;
-        border-radius: 16px;
-        width: 100%;
-        max-width: 360px;
-        display: grid;
-        gap: 14px;
-        font-family: sans-serif;
+        background:#24102c;
+        color:white;
+        padding:28px;
+        border-radius:16px;
+        width:100%;
+        max-width:360px;
+        display:grid;
+        gap:14px;
+        font-family:sans-serif;
       ">
-
       <h2 style="margin:0">ตั้งรหัสผ่านใหม่</h2>
 
       <label>
         รหัสผ่านใหม่
-        <input
-          id="newOwnerPassword"
+        <input id="newOwnerPassword"
           type="password"
           minlength="8"
           required
           autocomplete="new-password"
-          style="
-            display: block;
-            width: 100%;
-            box-sizing: border-box;
-            padding: 12px;
-            margin-top: 6px;
-          "
-        >
+          style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-top:6px">
       </label>
 
       <label>
         ยืนยันรหัสผ่านใหม่
-        <input
-          id="confirmOwnerPassword"
+        <input id="confirmOwnerPassword"
           type="password"
           minlength="8"
           required
           autocomplete="new-password"
-          style="
-            display: block;
-            width: 100%;
-            box-sizing: border-box;
-            padding: 12px;
-            margin-top: 6px;
-          "
-        >
+          style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-top:6px">
       </label>
 
       <button id="recoverySubmit" type="submit" style="padding:12px">
@@ -156,40 +134,30 @@ function showPasswordRecovery() {
       return;
     }
 
-    if (!supabaseClient) {
-      status.textContent = "ระบบเชื่อมต่อไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ";
-      return;
-    }
-
     button.disabled = true;
     status.textContent = "กำลังตรวจสอบบัญชี...";
 
     try {
-      // Verify recovery session before changing password
-      const { data: sessionData, error: sessionError } =
-        await supabaseClient.auth.getSession();
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
 
-      if (sessionError) throw sessionError;
-
-      const user = sessionData?.session?.user;
+      const user = data?.session?.user;
 
       if (
         user?.id !== OWNER_UID ||
         user?.email?.toLowerCase() !== OWNER_EMAIL.toLowerCase()
       ) {
         throw new Error(
-          "ไม่พบเซสชัน Recovery ของบัญชีเจ้าของเว็บ กรุณาตรวจสอบลิงก์กู้คืนรหัสผ่าน"
+          "ไม่พบเซสชันกู้คืนของบัญชีเจ้าของเว็บ ลิงก์อาจหมดอายุหรือไม่ถูกต้อง"
         );
       }
 
-      // Update password
       status.textContent = "กำลังบันทึกรหัสผ่านใหม่...";
 
-      const { error } = await supabaseClient.auth.updateUser({
-        password: password
-      });
+      const { error: updateError } =
+        await supabaseClient.auth.updateUser({ password });
 
-      if (error) throw error;
+      if (updateError) throw updateError;
 
       status.textContent =
         "เปลี่ยนรหัสผ่านสำเร็จแล้ว กำลังกลับไปหน้าเข้าสู่ระบบ...";
@@ -197,14 +165,7 @@ function showPasswordRecovery() {
       await supabaseClient.auth.signOut();
 
       setTimeout(() => {
-        box.remove();
-
-        history.replaceState(
-          null,
-          "",
-          location.pathname + location.search
-        );
-
+        history.replaceState(null, "", location.pathname + location.search);
         location.reload();
       }, 1800);
 
@@ -212,13 +173,44 @@ function showPasswordRecovery() {
       status.textContent =
         "เปลี่ยนรหัสผ่านไม่สำเร็จ: " +
         (error?.message || "เกิดข้อผิดพลาด");
-
       button.disabled = false;
     }
   });
 }
 
-// Owner login button
+// Owner access
+function setOwnerAccess(user) {
+  isOwner = !!user &&
+    user.id === OWNER_UID &&
+    user.email?.toLowerCase() === OWNER_EMAIL.toLowerCase();
+
+  $("ownerSettingsBtn").hidden = !isOwner;
+  $("ownerLogoutBtn").hidden = !isOwner;
+  editor.hidden = !isOwner || scene.hidden;
+}
+
+// Supabase authentication
+if (supabaseClient) {
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    setOwnerAccess(session?.user || null);
+
+    if (event === "PASSWORD_RECOVERY") {
+      showPasswordRecovery();
+    }
+  });
+
+  supabaseClient.auth.getSession().then(({ data, error }) => {
+    if (error) console.error("Session error:", error);
+
+    setOwnerAccess(data?.session?.user || null);
+
+    if (isRecoveryLink() && data?.session) {
+      showPasswordRecovery();
+    }
+  });
+}
+
+// Owner login
 $("ownerLoginBtn").addEventListener("click", () => {
   loginForm.hidden = false;
   $("ownerLoginBtn").hidden = true;
@@ -231,51 +223,13 @@ $("cancelOwnerLogin").addEventListener("click", () => {
   loginForm.reset();
 });
 
-// Check owner permission
-function setOwnerAccess(user) {
-  isOwner = !!user &&
-    user.id === OWNER_UID &&
-    user.email?.toLowerCase() === OWNER_EMAIL.toLowerCase();
-
-  $("ownerSettingsBtn").hidden = !isOwner;
-  $("ownerLogoutBtn").hidden = !isOwner;
-
-  // Never show the editor on the public landing page
-  editor.hidden = !isOwner || scene.hidden;
-}
-
-// Supabase authentication listener
-if (supabaseClient) {
-  supabaseClient.auth.onAuthStateChange((event, session) => {
-    setOwnerAccess(session?.user || null);
-
-    if (event === "PASSWORD_RECOVERY") {
-      showPasswordRecovery();
-    }
-  });
-
-  supabaseClient.auth.getSession().then(({ data, error }) => {
-    if (error) {
-      console.error("Session error:", error);
-    }
-
-    setOwnerAccess(data?.session?.user || null);
-
-    if (isRecoveryLink() && data?.session) {
-      showPasswordRecovery();
-    }
-  });
-}
-
-// Login form
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
 
   const status = $("ownerLoginStatus");
 
   if (!supabaseClient) {
-    status.textContent =
-      "ระบบเข้าสู่ระบบโหลดไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ";
+    status.textContent = "ระบบเข้าสู่ระบบโหลดไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ";
     return;
   }
 
@@ -296,13 +250,11 @@ loginForm.addEventListener("submit", async event => {
     data.user?.email?.toLowerCase() !== OWNER_EMAIL.toLowerCase()
   ) {
     await supabaseClient.auth.signOut();
-
     status.textContent = "บัญชีนี้ไม่มีสิทธิ์เข้าตั้งค่าเว็บไซต์";
     return;
   }
 
   setOwnerAccess(data.user);
-
   loginForm.hidden = true;
   $("ownerLoginBtn").hidden = false;
   loginForm.reset();
@@ -317,22 +269,14 @@ loginForm.addEventListener("submit", async event => {
   }
 });
 
-// Owner settings button
 $("ownerSettingsBtn").addEventListener("click", () => {
-  if (isOwner) {
-    editor.hidden = !editor.hidden;
-  }
+  if (isOwner) editor.hidden = !editor.hidden;
 });
 
-// Owner logout
 $("ownerLogoutBtn").addEventListener("click", async () => {
   await supabaseClient?.auth.signOut();
-
   setOwnerAccess(null);
   editor.hidden = true;
-
-  $("ownerSettingsBtn").hidden = true;
-  $("ownerLogoutBtn").hidden = true;
 });
 
 // Default settings
@@ -357,15 +301,10 @@ const pairs = [
 ];
 
 const configIds = [
-  "accentInput",
-  "bgInput",
-  "lineInput",
-  "heartStyle",
-  "effectStyle",
-  "speedInput"
+  "accentInput", "bgInput", "lineInput",
+  "heartStyle", "effectStyle", "speedInput"
 ];
 
-// Bind text inputs
 function bindText() {
   pairs.forEach(([inputId, targetId]) => {
     $(inputId).addEventListener("input", () => {
@@ -381,7 +320,6 @@ $("mainInput").addEventListener("input", () => {
     $("mainInput").value || "ยินดีต้อนรับ";
 });
 
-// Apply visual settings
 function apply() {
   const root = document.documentElement.style;
 
@@ -389,16 +327,12 @@ function apply() {
   root.setProperty("--deep", $("bgInput").value);
   root.setProperty("--line", $("lineInput").value);
 
-  $("heartWrap").className =
-    "heart-wrap " + $("heartStyle").value;
+  $("heartWrap").className = "heart-wrap " + $("heartStyle").value;
 
   root.setProperty(
     "--speed",
-    $("speedInput").value === "slow"
-      ? "4s"
-      : $("speedInput").value === "fast"
-        ? "1.1s"
-        : "2.5s"
+    $("speedInput").value === "slow" ? "4s" :
+    $("speedInput").value === "fast" ? "1.1s" : "2.5s"
   );
 }
 
@@ -407,28 +341,18 @@ configIds.forEach(id => {
   $(id).addEventListener("change", apply);
 });
 
-// Get current settings
 function currentSettings() {
   const config = {};
 
-  pairs.forEach(([id]) => {
-    config[id] = $(id).value;
-  });
-
-  configIds.forEach(id => {
-    config[id] = $(id).value;
-  });
+  pairs.forEach(([id]) => config[id] = $(id).value);
+  configIds.forEach(id => config[id] = $(id).value);
 
   return config;
 }
 
-// Apply saved settings
 function applyConfig(config) {
   pairs.forEach(([id, target]) => {
-    if (config[id] !== undefined) {
-      $(id).value = config[id];
-    }
-
+    if (config[id] !== undefined) $(id).value = config[id];
     $(target).textContent = $(id).value;
   });
 
@@ -436,9 +360,7 @@ function applyConfig(config) {
     $("mainInput").value || "ยินดีต้อนรับ";
 
   configIds.forEach(id => {
-    if (config[id] !== undefined) {
-      $(id).value = config[id];
-    }
+    if (config[id] !== undefined) $(id).value = config[id];
   });
 
   apply();
@@ -450,14 +372,9 @@ async function persist() {
     const settings = currentSettings();
     const photo = $("couplePhoto").src;
 
-    if (photo.startsWith("data:")) {
-      settings.photo = photo;
-    }
+    if (photo.startsWith("data:")) settings.photo = photo;
 
-    localStorage.setItem(
-      "lovePageSettings",
-      JSON.stringify(settings)
-    );
+    localStorage.setItem("lovePageSettings", JSON.stringify(settings));
 
     if (photo.startsWith("data:")) {
       localStorage.setItem("lovePagePhoto", photo);
@@ -473,7 +390,7 @@ async function persist() {
 
     if (settings.photo && settings.photo.length > 2500000) {
       $("saveHint").textContent =
-        "รูปมีขนาดใหญ่เกินไป กรุณาเลือกรูปที่มีขนาดเล็กลง แล้วบันทึกอีกครั้ง";
+        "รูปมีขนาดใหญ่เกินไป กรุณาเลือกรูปที่มีขนาดเล็กลง";
       return;
     }
 
@@ -481,14 +398,11 @@ async function persist() {
 
     const { error } = await supabaseClient
       .from("love_settings")
-      .upsert(
-        {
-          id: 1,
-          settings,
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: "id" }
-      );
+      .upsert({
+        id: 1,
+        settings,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "id" });
 
     if (error) throw error;
 
@@ -497,8 +411,7 @@ async function persist() {
 
   } catch (error) {
     $("saveHint").textContent =
-      "บันทึกไม่สำเร็จ: " +
-      (error?.message || "เกิดข้อผิดพลาด");
+      "บันทึกไม่สำเร็จ: " + (error?.message || "เกิดข้อผิดพลาด");
   }
 }
 
@@ -518,16 +431,13 @@ async function loadSharedSettings() {
     if (data?.settings) {
       const shared = { ...data.settings };
       const photo = shared.photo;
-
       delete shared.photo;
 
       applyConfig(shared);
 
-      if (typeof photo === "string" && photo.startsWith("data:")) {
-        $("couplePhoto").src = photo;
-      } else {
-        $("couplePhoto").src = "photo-placeholder.svg";
-      }
+      $("couplePhoto").src =
+        typeof photo === "string" && photo.startsWith("data:")
+          ? photo : "photo-placeholder.svg";
 
       localStorage.setItem(
         "lovePageSettings",
@@ -540,11 +450,9 @@ async function loadSharedSettings() {
         localStorage.removeItem("lovePagePhoto");
       }
     }
-
   } catch (error) {
     $("saveHint").textContent =
-      "โหลดค่าระบบกลางไม่สำเร็จ: " +
-      (error?.message || "เกิดข้อผิดพลาด");
+      "โหลดค่าระบบกลางไม่สำเร็จ: " + (error?.message || "เกิดข้อผิดพลาด");
   }
 }
 
@@ -553,7 +461,6 @@ $("saveBtn").addEventListener("click", persist);
 // Select photo
 $("photoInput").addEventListener("change", event => {
   const file = event.target.files?.[0];
-
   if (!file) return;
 
   if (!file.type.startsWith("image/")) {
@@ -562,12 +469,10 @@ $("photoInput").addEventListener("change", event => {
   }
 
   const reader = new FileReader();
-
   reader.onload = () => {
     $("couplePhoto").src = reader.result;
     persist();
   };
-
   reader.readAsDataURL(file);
 });
 
@@ -599,7 +504,6 @@ async function reset() {
   localStorage.removeItem("lovePagePhoto");
 
   $("saveHint").textContent = "กำลังบันทึกค่าเริ่มต้น...";
-
   await persist();
 
   if (isOwner) {
@@ -616,15 +520,10 @@ try {
     localStorage.getItem("lovePageSettings") || "null"
   );
 
-  if (saved) {
-    applyConfig(saved);
-  }
+  if (saved) applyConfig(saved);
 
   const photo = localStorage.getItem("lovePagePhoto");
-
-  if (photo) {
-    $("couplePhoto").src = photo;
-  }
+  if (photo) $("couplePhoto").src = photo;
 
 } catch (error) {
   console.error("Local settings error:", error);
@@ -637,11 +536,9 @@ const audio = $("backgroundMusic");
 
 $("musicInput").addEventListener("change", event => {
   const file = event.target.files?.[0];
-
   if (!file) return;
 
   audio.src = URL.createObjectURL(file);
-
   $("musicStatus").textContent = file.name;
   $("musicBtn").textContent = "▶ เล่นเพลง";
 });
@@ -685,13 +582,11 @@ $("imageBtn").addEventListener("click", async () => {
     });
 
     const link = document.createElement("a");
-
     link.download = "love-page.png";
     link.href = canvasImage.toDataURL("image/png");
     link.click();
 
     $("saveHint").textContent = "สร้างภาพหน้าเว็บแล้ว";
-
   } catch (error) {
     $("saveHint").textContent =
       "ไม่สามารถสร้างภาพได้ในเบราว์เซอร์นี้";
@@ -758,12 +653,9 @@ function draw() {
     for (const point of stars) {
       point.a += point.s;
 
-      if (point.a > 1 || point.a < 0.15) {
-        point.s *= -1;
-      }
+      if (point.a > 1 || point.a < 0.15) point.s *= -1;
 
       ctx.globalAlpha = Math.max(0.12, Math.min(1, point.a));
-
       ctx.fillStyle = "#fff";
       ctx.beginPath();
       ctx.arc(point.x, point.y, point.r, 0, Math.PI * 2);
@@ -776,17 +668,13 @@ function draw() {
 }
 
 new ResizeObserver(resize).observe(canvas);
-
 resize();
 draw();
 
 setInterval(() => {
-  if (!["hearts", "both"].includes($("effectStyle").value)) {
-    return;
-  }
+  if (!["hearts", "both"].includes($("effectStyle").value)) return;
 
   const element = document.createElement("span");
-
   element.className = "floating-heart";
   element.textContent = Math.random() > 0.5 ? "♥" : "♡";
   element.style.left = Math.random() * 95 + "%";
@@ -794,6 +682,5 @@ setInterval(() => {
   element.style.animationDuration = (5 + Math.random() * 4) + "s";
 
   $("scene").appendChild(element);
-
   setTimeout(() => element.remove(), 9500);
 }, 650);
