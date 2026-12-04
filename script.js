@@ -519,6 +519,225 @@ $("photoInput").addEventListener("change", event => {
   reader.readAsDataURL(file);
 });
 
+// Background music - persistent local storage
+const audio = $("backgroundMusic");
+const MUSIC_DB = "lovePageMusicDB";
+const MUSIC_STORE = "music";
+
+let musicObjectUrl = null;
+let musicReady = false;
+let pendingMusicAutoplay = false;
+
+function openMusicDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(MUSIC_DB, 1);
+
+    request.onupgradeneeded = () => {
+      const db = request.result;
+
+      if (!db.objectStoreNames.contains(MUSIC_STORE)) {
+        db.createObjectStore(MUSIC_STORE);
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveMusicFile(file) {
+  const db = await openMusicDB();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(MUSIC_STORE, "readwrite");
+
+    transaction.objectStore(MUSIC_STORE).put(file, "background");
+
+    transaction.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+
+    transaction.onerror = () => {
+      db.close();
+      reject(transaction.error);
+    };
+  });
+}
+
+async function getSavedMusic() {
+  const db = await openMusicDB();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(MUSIC_STORE, "readonly");
+    const request = transaction.objectStore(MUSIC_STORE).get("background");
+
+    request.onsuccess = () => {
+      const result = request.result || null;
+      db.close();
+      resolve(result);
+    };
+
+    request.onerror = () => {
+      db.close();
+      reject(request.error);
+    };
+  });
+}
+
+async function clearSavedMusic() {
+  localStorage.removeItem("loveMusicEnabled");
+  pendingMusicAutoplay = false;
+  musicReady = false;
+
+  if (musicObjectUrl) {
+    URL.revokeObjectURL(musicObjectUrl);
+    musicObjectUrl = null;
+  }
+
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
+
+  const db = await openMusicDB();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(MUSIC_STORE, "readwrite");
+
+    transaction.objectStore(MUSIC_STORE).delete("background");
+
+    transaction.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+
+    transaction.onerror = () => {
+      db.close();
+      reject(transaction.error);
+    };
+  });
+}
+
+function setMusicSource(file) {
+  if (musicObjectUrl) {
+    URL.revokeObjectURL(musicObjectUrl);
+  }
+
+  musicObjectUrl = URL.createObjectURL(file);
+  audio.src = musicObjectUrl;
+  audio.load();
+
+  musicReady = true;
+
+  $("musicStatus").textContent = file.name || "เพลงที่บันทึกไว้";
+  $("musicBtn").textContent = "▶ เล่นเพลง";
+}
+
+async function restoreSavedMusic() {
+  try {
+    const file = await getSavedMusic();
+
+    if (!file) {
+      $("musicStatus").textContent = "ยังไม่ได้เลือกเพลง";
+      return;
+    }
+
+    setMusicSource(file);
+
+    if (localStorage.getItem("loveMusicEnabled") === "true") {
+      pendingMusicAutoplay = true;
+
+      $("musicStatus").textContent =
+        "จำเพลงไว้แล้ว แตะหน้าจอเพื่อเริ่มเล่นเพลง";
+    }
+  } catch (error) {
+    console.error("Restore music error:", error);
+
+    $("musicStatus").textContent =
+      "โหลดเพลงที่บันทึกไว้ไม่สำเร็จ";
+  }
+}
+
+async function startSavedMusic() {
+  if (!pendingMusicAutoplay || !musicReady) return;
+
+  try {
+    await audio.play();
+
+    pendingMusicAutoplay = false;
+    $("musicBtn").textContent = "Ⅱ หยุดเพลง";
+    $("musicStatus").textContent = "กำลังเล่นเพลง";
+  } catch (error) {
+    console.warn("Autoplay blocked:", error);
+  }
+}
+
+document.addEventListener("click", startSavedMusic);
+document.addEventListener("keydown", startSavedMusic);
+
+// Choose and save music
+$("musicInput").addEventListener("change", async event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  if (!file.type.startsWith("audio/")) {
+    $("musicStatus").textContent = "กรุณาเลือกไฟล์เพลง";
+    return;
+  }
+
+  try {
+    $("musicStatus").textContent = "กำลังบันทึกเพลง...";
+
+    await saveMusicFile(file);
+    setMusicSource(file);
+
+    localStorage.setItem("loveMusicEnabled", "false");
+    pendingMusicAutoplay = false;
+
+    $("musicStatus").textContent = file.name + " (บันทึกแล้ว)";
+  } catch (error) {
+    console.error("Save music error:", error);
+
+    $("musicStatus").textContent =
+      "บันทึกเพลงไม่สำเร็จ พื้นที่จัดเก็บอาจไม่เพียงพอ";
+  }
+});
+
+// Play and pause music
+$("musicBtn").addEventListener("click", async () => {
+  if (!musicReady || !audio.src) {
+    $("musicStatus").textContent = "กรุณาเลือกไฟล์เพลงก่อน";
+    return;
+  }
+
+  if (audio.paused) {
+    try {
+      await audio.play();
+
+      localStorage.setItem("loveMusicEnabled", "true");
+      pendingMusicAutoplay = false;
+
+      $("musicBtn").textContent = "Ⅱ หยุดเพลง";
+      $("musicStatus").textContent = "กำลังเล่นเพลง";
+    } catch (error) {
+      $("musicStatus").textContent =
+        "เล่นเพลงไม่สำเร็จ กรุณาลองกดอีกครั้ง";
+    }
+  } else {
+    audio.pause();
+
+    localStorage.setItem("loveMusicEnabled", "false");
+    pendingMusicAutoplay = false;
+
+    $("musicBtn").textContent = "▶ เล่นเพลง";
+    $("musicStatus").textContent = "หยุดเพลงแล้ว";
+  }
+});
+
+audio.addEventListener("ended", () => {
+  $("musicBtn").textContent = "▶ เล่นเพลง";
+});
+
 // Reset settings
 async function reset() {
   applyConfig({
@@ -536,10 +755,15 @@ async function reset() {
 
   $("photoInput").value = "";
   $("couplePhoto").src = "photo-placeholder.svg";
-  $("backgroundMusic").pause();
-  $("backgroundMusic").removeAttribute("src");
-  $("musicStatus").textContent = "ยังไม่ได้เลือกเพลง";
-  $("musicBtn").textContent = "▶ เล่นเพลง";
+
+  try {
+    await clearSavedMusic();
+    $("musicStatus").textContent = "ยังไม่ได้เลือกเพลง";
+    $("musicBtn").textContent = "▶ เล่นเพลง";
+  } catch (error) {
+    console.error("Clear music error:", error);
+    $("musicStatus").textContent = "ลบเพลงไม่สำเร็จ";
+  }
 
   localStorage.removeItem("lovePageSettings");
   localStorage.removeItem("lovePagePhoto");
@@ -559,48 +783,17 @@ try {
   if (saved) applyConfig(saved);
 
   const photo = localStorage.getItem("lovePagePhoto");
-  if (photo) $("couplePhoto").src = photo;
+
+  if (photo) {
+    $("couplePhoto").src = photo;
+  }
 } catch (error) {
   console.error("Local settings error:", error);
 }
 
+// Restore shared settings and saved music
 loadSharedSettings();
-
-// Background music
-const audio = $("backgroundMusic");
-
-$("musicInput").addEventListener("change", event => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-
-  audio.src = URL.createObjectURL(file);
-  $("musicStatus").textContent = file.name;
-  $("musicBtn").textContent = "▶ เล่นเพลง";
-});
-
-$("musicBtn").addEventListener("click", async () => {
-  if (!audio.src) {
-    $("musicStatus").textContent = "กรุณาเลือกไฟล์เพลงก่อน";
-    return;
-  }
-
-  if (audio.paused) {
-    try {
-      await audio.play();
-      $("musicBtn").textContent = "Ⅱ หยุดเพลง";
-    } catch (error) {
-      $("musicStatus").textContent =
-        "เบราว์เซอร์ไม่อนุญาตให้เล่นเพลง";
-    }
-  } else {
-    audio.pause();
-    $("musicBtn").textContent = "▶ เล่นเพลง";
-  }
-});
-
-audio.addEventListener("ended", () => {
-  $("musicBtn").textContent = "▶ เล่นเพลง";
-});
+restoreSavedMusic();
 
 // Save PNG
 $("imageBtn").addEventListener("click", async () => {
@@ -665,6 +858,7 @@ function resize() {
 
   canvas.width = rect.width * d;
   canvas.height = rect.height * d;
+
   ctx.setTransform(d, 0, 0, d, 0, 0);
 
   stars = Array.from({ length: 115 }, () => ({
@@ -710,6 +904,7 @@ setInterval(() => {
   if (!["hearts", "both"].includes($("effectStyle").value)) return;
 
   const element = document.createElement("span");
+
   element.className = "floating-heart";
   element.textContent = Math.random() > 0.5 ? "♥" : "♡";
   element.style.left = Math.random() * 95 + "%";
@@ -717,5 +912,6 @@ setInterval(() => {
   element.style.animationDuration = (5 + Math.random() * 4) + "s";
 
   $("scene").appendChild(element);
+
   setTimeout(() => element.remove(), 9500);
 }, 650);
