@@ -55,28 +55,28 @@ function showPasswordRecovery() {
   box.id = "passwordRecoveryBox";
 
   box.style.cssText = `
-    position:fixed;
-    inset:0;
-    z-index:99999;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:20px;
-    background:rgba(0,0,0,.9);
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0,0,0,.9);
   `;
 
   box.innerHTML = `
     <form id="passwordRecoveryForm"
       style="
-        background:#24102c;
-        color:white;
-        padding:28px;
-        border-radius:16px;
-        width:100%;
-        max-width:360px;
-        display:grid;
-        gap:14px;
-        font-family:sans-serif;
+        background: #24102c;
+        color: white;
+        padding: 28px;
+        border-radius: 16px;
+        width: 100%;
+        max-width: 360px;
+        display: grid;
+        gap: 14px;
+        font-family: sans-serif;
       ">
 
       <h2 style="margin:0">ตั้งรหัสผ่านใหม่</h2>
@@ -90,11 +90,11 @@ function showPasswordRecovery() {
           required
           autocomplete="new-password"
           style="
-            display:block;
-            width:100%;
-            box-sizing:border-box;
-            padding:12px;
-            margin-top:6px;
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-top: 6px;
           "
         >
       </label>
@@ -108,20 +108,16 @@ function showPasswordRecovery() {
           required
           autocomplete="new-password"
           style="
-            display:block;
-            width:100%;
-            box-sizing:border-box;
-            padding:12px;
-            margin-top:6px;
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-top: 6px;
           "
         >
       </label>
 
-      <button
-        id="recoverySubmit"
-        type="submit"
-        style="padding:12px"
-      >
+      <button id="recoverySubmit" type="submit" style="padding:12px">
         บันทึกรหัสผ่านใหม่
       </button>
 
@@ -449,19 +445,16 @@ async function persist() {
     if (!isOwner || !supabaseClient) {
       $("saveHint").textContent =
         "บันทึกไว้ในเบราว์เซอร์นี้เท่านั้น กรุณาเข้าสู่ระบบเจ้าของเว็บเพื่อบันทึกให้ทุกคนเห็น";
-
       return;
     }
 
     if (settings.photo && settings.photo.length > 2500000) {
       $("saveHint").textContent =
         "รูปมีขนาดใหญ่เกินไป กรุณาเลือกรูปที่มีขนาดเล็กลง แล้วบันทึกอีกครั้ง";
-
       return;
     }
 
-    $("saveHint").textContent =
-      "กำลังบันทึกไปยังระบบกลาง...";
+    $("saveHint").textContent = "กำลังบันทึกไปยังระบบกลาง...";
 
     const { error } = await supabaseClient
       .from("love_settings")
@@ -507,10 +500,7 @@ async function loadSharedSettings() {
 
       applyConfig(shared);
 
-      if (
-        typeof photo === "string" &&
-        photo.startsWith("data:")
-      ) {
+      if (typeof photo === "string" && photo.startsWith("data:")) {
         $("couplePhoto").src = photo;
       } else {
         $("couplePhoto").src = "photo-placeholder.svg";
@@ -585,8 +575,7 @@ async function reset() {
   localStorage.removeItem("lovePageSettings");
   localStorage.removeItem("lovePagePhoto");
 
-  $("saveHint").textContent =
-    "กำลังบันทึกค่าเริ่มต้น...";
+  $("saveHint").textContent = "กำลังบันทึกค่าเริ่มต้น...";
 
   await persist();
 
@@ -636,9 +625,7 @@ $("musicInput").addEventListener("change", event => {
 
 $("musicBtn").addEventListener("click", async () => {
   if (!audio.src) {
-    $("musicStatus").textContent =
-      "กรุณาเลือกไฟล์เพลงก่อน";
-
+    $("musicStatus").textContent = "กรุณาเลือกไฟล์เพลงก่อน";
     return;
   }
 
@@ -665,7 +652,6 @@ $("imageBtn").addEventListener("click", async () => {
   if (!window.html2canvas) {
     $("saveHint").textContent =
       "บันทึกภาพต้องเชื่อมต่ออินเทอร์เน็ตเพื่อโหลดตัวช่วย กรุณาลองใหม่";
-
     return;
   }
 
@@ -696,7 +682,6 @@ $("shareBtn").addEventListener("click", async () => {
   if (location.protocol === "file:") {
     $("saveHint").textContent =
       "หากต้องการแชร์เป็นลิงก์ ให้อัปโหลดโฟลเดอร์นี้ไปยัง GitHub Pages หรือเว็บโฮสต์ก่อน";
-
     return;
   }
 
@@ -754,10 +739,7 @@ function draw() {
         point.s *= -1;
       }
 
-      ctx.globalAlpha = Math.max(
-        0.12,
-        Math.min(1, point.a)
-      );
+      ctx.globalAlpha = Math.max(0.12, Math.min(1, point.a));
 
       ctx.fillStyle = "#fff";
       ctx.beginPath();
@@ -786,8 +768,7 @@ setInterval(() => {
   element.textContent = Math.random() > 0.5 ? "♥" : "♡";
   element.style.left = Math.random() * 95 + "%";
   element.style.fontSize = (12 + Math.random() * 18) + "px";
-  element.style.animationDuration =
-    (5 + Math.random() * 4) + "s";
+  element.style.animationDuration = (5 + Math.random() * 4) + "s";
 
   $("scene").appendChild(element);
 
