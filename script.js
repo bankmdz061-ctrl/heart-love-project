@@ -47,7 +47,18 @@ function goHome() {
 $("enterBtn").addEventListener("click", enterSite);
 $("homeBtn").addEventListener("click", goHome);
 
-// Password recovery
+// Password recovery link detection
+function isRecoveryLink() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const query = new URLSearchParams(location.search);
+
+  return (
+    hash.get("type") === "recovery" ||
+    query.get("type") === "recovery"
+  );
+}
+
+// Password recovery form
 function showPasswordRecovery() {
   if (document.getElementById("passwordRecoveryBox")) return;
 
@@ -90,11 +101,11 @@ function showPasswordRecovery() {
           required
           autocomplete="new-password"
           style="
-            display:block;
-            width:100%;
-            box-sizing:border-box;
-            padding:12px;
-            margin-top:6px;
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-top: 6px;
           "
         >
       </label>
@@ -108,11 +119,11 @@ function showPasswordRecovery() {
           required
           autocomplete="new-password"
           style="
-            display:block;
-            width:100%;
-            box-sizing:border-box;
-            padding:12px;
-            margin-top:6px;
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-top: 6px;
           "
         >
       </label>
@@ -151,9 +162,10 @@ function showPasswordRecovery() {
     }
 
     button.disabled = true;
-    status.textContent = "กำลังตรวจสอบและบันทึกรหัสผ่าน...";
+    status.textContent = "กำลังตรวจสอบบัญชี...";
 
     try {
+      // Verify recovery session before changing password
       const { data: sessionData, error: sessionError } =
         await supabaseClient.auth.getSession();
 
@@ -166,9 +178,12 @@ function showPasswordRecovery() {
         user?.email?.toLowerCase() !== OWNER_EMAIL.toLowerCase()
       ) {
         throw new Error(
-          "ไม่พบเซสชัน Recovery ของบัญชีเจ้าของเว็บ กรุณาเปิดลิงก์จากอีเมลใหม่"
+          "ไม่พบเซสชัน Recovery ของบัญชีเจ้าของเว็บ กรุณาตรวจสอบลิงก์กู้คืนรหัสผ่าน"
         );
       }
+
+      // Update password
+      status.textContent = "กำลังบันทึกรหัสผ่านใหม่...";
 
       const { error } = await supabaseClient.auth.updateUser({
         password: password
@@ -225,26 +240,20 @@ function setOwnerAccess(user) {
   $("ownerSettingsBtn").hidden = !isOwner;
   $("ownerLogoutBtn").hidden = !isOwner;
 
-  if (!isOwner) {
-    editor.hidden = true;
-  } else if (!landing.hidden) {
-    editor.hidden = false;
-  }
-}
-
-// Detect password recovery link
-function isRecoveryLink() {
-  const hash = new URLSearchParams(location.hash.slice(1));
-  const query = new URLSearchParams(location.search);
-
-  return (
-    hash.get("type") === "recovery" ||
-    query.get("type") === "recovery"
-  );
+  // Never show the editor on the public landing page
+  editor.hidden = !isOwner || scene.hidden;
 }
 
 // Supabase authentication listener
 if (supabaseClient) {
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    setOwnerAccess(session?.user || null);
+
+    if (event === "PASSWORD_RECOVERY") {
+      showPasswordRecovery();
+    }
+  });
+
   supabaseClient.auth.getSession().then(({ data, error }) => {
     if (error) {
       console.error("Session error:", error);
@@ -253,14 +262,6 @@ if (supabaseClient) {
     setOwnerAccess(data?.session?.user || null);
 
     if (isRecoveryLink() && data?.session) {
-      showPasswordRecovery();
-    }
-  });
-
-  supabaseClient.auth.onAuthStateChange((event, session) => {
-    setOwnerAccess(session?.user || null);
-
-    if (event === "PASSWORD_RECOVERY") {
       showPasswordRecovery();
     }
   });
