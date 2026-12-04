@@ -90,11 +90,11 @@ function showPasswordRecovery() {
           required
           autocomplete="new-password"
           style="
-            display: block;
-            width: 100%;
-            box-sizing: border-box;
-            padding: 12px;
-            margin-top: 6px;
+            display:block;
+            width:100%;
+            box-sizing:border-box;
+            padding:12px;
+            margin-top:6px;
           "
         >
       </label>
@@ -108,11 +108,11 @@ function showPasswordRecovery() {
           required
           autocomplete="new-password"
           style="
-            display: block;
-            width: 100%;
-            box-sizing: border-box;
-            padding: 12px;
-            margin-top: 6px;
+            display:block;
+            width:100%;
+            box-sizing:border-box;
+            padding:12px;
+            margin-top:6px;
           "
         >
       </label>
@@ -151,21 +151,30 @@ function showPasswordRecovery() {
     }
 
     button.disabled = true;
-    status.textContent = "กำลังบันทึกรหัสผ่าน...";
+    status.textContent = "กำลังตรวจสอบและบันทึกรหัสผ่าน...";
 
     try {
-      const { data, error } = await supabaseClient.auth.updateUser({
+      const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const user = sessionData?.session?.user;
+
+      if (
+        user?.id !== OWNER_UID ||
+        user?.email?.toLowerCase() !== OWNER_EMAIL.toLowerCase()
+      ) {
+        throw new Error(
+          "ไม่พบเซสชัน Recovery ของบัญชีเจ้าของเว็บ กรุณาเปิดลิงก์จากอีเมลใหม่"
+        );
+      }
+
+      const { error } = await supabaseClient.auth.updateUser({
         password: password
       });
 
       if (error) throw error;
-
-      if (
-        data.user?.id !== OWNER_UID ||
-        data.user?.email?.toLowerCase() !== OWNER_EMAIL.toLowerCase()
-      ) {
-        throw new Error("บัญชีนี้ไม่ใช่บัญชีเจ้าของเว็บไซต์");
-      }
 
       status.textContent =
         "เปลี่ยนรหัสผ่านสำเร็จแล้ว กำลังกลับไปหน้าเข้าสู่ระบบ...";
@@ -223,6 +232,17 @@ function setOwnerAccess(user) {
   }
 }
 
+// Detect password recovery link
+function isRecoveryLink() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const query = new URLSearchParams(location.search);
+
+  return (
+    hash.get("type") === "recovery" ||
+    query.get("type") === "recovery"
+  );
+}
+
 // Supabase authentication listener
 if (supabaseClient) {
   supabaseClient.auth.getSession().then(({ data, error }) => {
@@ -231,6 +251,10 @@ if (supabaseClient) {
     }
 
     setOwnerAccess(data?.session?.user || null);
+
+    if (isRecoveryLink() && data?.session) {
+      showPasswordRecovery();
+    }
   });
 
   supabaseClient.auth.onAuthStateChange((event, session) => {
@@ -272,9 +296,7 @@ loginForm.addEventListener("submit", async event => {
   ) {
     await supabaseClient.auth.signOut();
 
-    status.textContent =
-      "บัญชีนี้ไม่มีสิทธิ์เข้าตั้งค่าเว็บไซต์";
-
+    status.textContent = "บัญชีนี้ไม่มีสิทธิ์เข้าตั้งค่าเว็บไซต์";
     return;
   }
 
