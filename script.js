@@ -1,9 +1,29 @@
 const $=id=>document.getElementById(id);
+const landing=$("landing"),topbar=$("siteTopbar"),scene=$("scene"),editor=$("editor");
+function enterSite(){landing.hidden=true;topbar.hidden=false;scene.hidden=false;editor.hidden=!isOwner;$("ownerSettingsBtn").hidden=!isOwner;$("ownerLogoutBtn").hidden=!isOwner;window.scrollTo({top:0,behavior:"smooth"});}
+function goHome(){landing.hidden=false;topbar.hidden=true;scene.hidden=true;editor.hidden=true;window.scrollTo({top:0,behavior:"smooth"});}
+$("enterBtn").addEventListener("click",enterSite);$("homeBtn").addEventListener("click",goHome);
+
+// Owner-only editor access. Public visitors can view the Love page but cannot open the editor.
+const SUPABASE_URL="https://jielynmwejeudyiqqyoa.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_ibfRdZ6iunoPqjl2MtjTLQ_BCqOyaZX";
+const OWNER_EMAIL="bankmdz061@gmail.com";
+const supabaseClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let isOwner=false;
+const loginForm=$("ownerLoginForm");
+$("ownerLoginBtn").addEventListener("click",()=>{loginForm.hidden=false;$("ownerLoginBtn").hidden=true;$("ownerLoginStatus").textContent="";});
+$("cancelOwnerLogin").addEventListener("click",()=>{loginForm.hidden=true;$("ownerLoginBtn").hidden=false;loginForm.reset();});
+function setOwnerAccess(user){isOwner=!!user&&user.email?.toLowerCase()===OWNER_EMAIL.toLowerCase();$("ownerSettingsBtn").hidden=!isOwner;$("ownerLogoutBtn").hidden=!isOwner;if(!isOwner)editor.hidden=true;}
+if(supabaseClient){supabaseClient.auth.getSession().then(({data})=>setOwnerAccess(data.session?.user||null));supabaseClient.auth.onAuthStateChange((_event,session)=>setOwnerAccess(session?.user||null));}
+loginForm.addEventListener("submit",async e=>{e.preventDefault();const status=$("ownerLoginStatus");if(!supabaseClient){status.textContent="ระบบเข้าสู่ระบบโหลดไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ";return;}status.textContent="กำลังตรวจสอบบัญชี...";const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("ownerEmail").value.trim(),password:$("ownerPassword").value});if(error){status.textContent="เข้าสู่ระบบไม่สำเร็จ: "+error.message;return;}if(data.user?.email?.toLowerCase()!==OWNER_EMAIL.toLowerCase()){await supabaseClient.auth.signOut();status.textContent="บัญชีนี้ไม่มีสิทธิ์เข้าตั้งค่าเว็บไซต์";return;}setOwnerAccess(data.user);loginForm.hidden=true;$("ownerLoginBtn").hidden=false;loginForm.reset();status.textContent="";if(!landing.hidden){enterSite();}else{editor.hidden=false;$("ownerSettingsBtn").hidden=false;$("ownerLogoutBtn").hidden=false;} });
+$("ownerSettingsBtn").addEventListener("click",()=>{if(isOwner)editor.hidden=!editor.hidden;});
+$("ownerLogoutBtn").addEventListener("click",async()=>{await supabaseClient?.auth.signOut();setOwnerAccess(null);editor.hidden=true;$("ownerSettingsBtn").hidden=true;$("ownerLogoutBtn").hidden=true;});
 const defaults={name:"ALEX DEV",main:"TU & YO",sub:"I Love You",bottom:"FOREVER IN MY HEART",accent:"#ff28a8",bg:"#16051b",line:"#ffd6f4",heart:"classic",effect:"stars",speed:"normal"};
 const pairs=[["nameInput","headerName"],["mainInput","mainMessage"],["subInput","subMessage"],["bottomInput","bottomNote"]];
 const configIds=["accentInput","bgInput","lineInput","heartStyle","effectStyle","speedInput"];
 function bindText(){pairs.forEach(([a,b])=>$(a).addEventListener("input",()=>$(b).textContent=$(a).value));}
 bindText();
+$("mainInput").addEventListener("input",()=>$("landingTitle").textContent=$("mainInput").value||"ยินดีต้อนรับ");
 function apply(){
  const root=document.documentElement.style;
  root.setProperty("--pink",$("accentInput").value);root.setProperty("--deep",$("bgInput").value);root.setProperty("--line",$("lineInput").value);
@@ -12,7 +32,7 @@ function apply(){
 }
 configIds.forEach(id=>$(id).addEventListener("input",apply));
 function currentSettings(){const c={};pairs.forEach(([id])=>c[id]=$(id).value);configIds.forEach(id=>c[id]=$(id).value);return c;}
-function applyConfig(c){pairs.forEach(([id,target])=>{if(c[id]!==undefined)$(id).value=c[id];$(target).textContent=$(id).value;});configIds.forEach(id=>{if(c[id]!==undefined)$(id).value=c[id];});apply();}
+function applyConfig(c){pairs.forEach(([id,target])=>{if(c[id]!==undefined)$(id).value=c[id];$(target).textContent=$(id).value;});$("landingTitle").textContent=$("mainInput").value||"ยินดีต้อนรับ";configIds.forEach(id=>{if(c[id]!==undefined)$(id).value=c[id];});apply();}
 async function persist(){
  try{
   localStorage.setItem("lovePageSettings",JSON.stringify(currentSettings()));
@@ -49,7 +69,7 @@ $("imageBtn").addEventListener("click",async()=>{
 $("shareBtn").addEventListener("click",async()=>{
  const url=location.href;
  if(location.protocol==="file:"){$("saveHint").textContent="หากต้องการแชร์เป็นลิงก์ ให้อัปโหลดโฟลเดอร์นี้ไปยัง GitHub Pages หรือเว็บโฮสต์ก่อน";return;}
- try{if(navigator.share)await navigator.share({title:document.title,text:"ดูหน้า Love ของฉัน",url});else{await navigator.clipboard.writeText(url);$("saveHint").textContent="คัดลอกลิงก์แล้ว";}}catch(e){$("saveHint").textContent="ไม่ได้แชร์ลิงก์";}
+ try{if(navigator.share)await navigator.share({title:document.title,text:"เปิดหน้าแรก แล้วกดปุ่มเพื่อดูหน้า Love",url});else{await navigator.clipboard.writeText(url);$("saveHint").textContent="คัดลอกลิงก์แล้ว";}}catch(e){$("saveHint").textContent="ไม่ได้แชร์ลิงก์";}
 });
 
 // Sparkles on canvas + floating hearts

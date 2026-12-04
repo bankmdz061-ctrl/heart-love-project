@@ -6,8 +6,17 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar"><span id="headerName">ALEX DEV</span></header>
-<main class="scene" id="scene">
+<section class="landing" id="landing"><div class="landing-card"><div class="landing-kicker">A LITTLE PLACE FOR LOVE</div><div class="landing-heart" aria-hidden="true">♥</div><h1 id="landingTitle">ยินดีต้อนรับ</h1><p>มีข้อความพิเศษรอคุณอยู่ข้างใน</p><button id="enterBtn" type="button">เปิดดูหน้าเว็บไซต์ <span aria-hidden="true">→</span></button><small>กดปุ่มเพื่อเข้าสู่หน้า Love</small>
+  <button id="ownerLoginBtn" class="owner-login-link" type="button">เข้าสู่ระบบเจ้าของเว็บ</button>
+  <form id="ownerLoginForm" class="owner-login-form" hidden>
+    <label>อีเมล<input id="ownerEmail" type="email" autocomplete="username" required></label>
+    <label>รหัสผ่าน<input id="ownerPassword" type="password" autocomplete="current-password" required></label>
+    <div class="owner-login-actions"><button type="submit">เข้าสู่ระบบ</button><button id="cancelOwnerLogin" class="secondary" type="button">ยกเลิก</button></div>
+    <small id="ownerLoginStatus" role="status"></small>
+  </form>
+</div></section>
+<header class="topbar" id="siteTopbar" hidden><span id="headerName">ALEX DEV</span><button id="ownerSettingsBtn" type="button" hidden>ตั้งค่าเจ้าของเว็บ</button><button id="ownerLogoutBtn" class="secondary" type="button" hidden>ออกจากระบบ</button></header>
+<main class="scene" id="scene" hidden>
   <canvas id="stars" aria-hidden="true"></canvas><div class="glow glow-one"></div><div class="glow glow-two"></div>
   <div class="heart-wrap" id="heartWrap">
     <svg class="heart-outline" viewBox="0 0 300 270" aria-hidden="true"><path d="M150 250 C115 214 18 150 18 83 C18 35 77 9 117 39 C134 51 145 67 150 78 C155 67 166 51 183 39 C223 9 282 35 282 83 C282 150 185 214 150 250Z"/></svg>
@@ -18,8 +27,8 @@
   <div class="bottom-note" id="bottomNote">FOREVER IN MY HEART</div>
 </main>
 
-<section class="editor">
-  <div class="editor-head"><span class="lights"><i></i><i></i><i></i></span><b>ปรับแต่งหน้า Love</b></div>
+<section class="editor" id="editor" hidden>
+  <div class="editor-head"><button id="homeBtn" class="secondary home-btn" type="button">← กลับหน้าหลัก</button><span class="lights"><i></i><i></i><i></i></span><b>ปรับแต่งหน้า Love</b></div>
   <div class="panel"><h2>ข้อความและรูปภาพ</h2><div class="fields">
     <label>ชื่อด้านบน<input id="nameInput" value="ALEX DEV"></label>
     <label>ข้อความหลัก<input id="mainInput" value="TU & YO"></label>
@@ -45,6 +54,7 @@
   <p class="hint" id="saveHint">การตั้งค่าและรูปภาพจะถูกเก็บไว้ในเบราว์เซอร์นี้</p>
 </section>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="script.js"></script>
 </body></html>
