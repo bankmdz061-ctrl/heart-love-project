@@ -520,7 +520,7 @@ $("photoInput").addEventListener("change", event => {
 });
 
 // Reset settings
-function reset() {
+async function reset() {
   applyConfig({
     nameInput: defaults.name,
     mainInput: defaults.main,
@@ -541,12 +541,11 @@ function reset() {
   $("musicStatus").textContent = "ยังไม่ได้เลือกเพลง";
   $("musicBtn").textContent = "▶ เล่นเพลง";
 
-  try {
-    localStorage.removeItem("lovePageSettings");
-    localStorage.removeItem("lovePagePhoto");
-  } catch (error) {}
+  localStorage.removeItem("lovePageSettings");
+  localStorage.removeItem("lovePagePhoto");
 
-  $("saveHint").textContent = "คืนค่าเริ่มต้นแล้ว";
+  $("saveHint").textContent = "กำลังบันทึกค่าเริ่มต้น...";
+  await persist();
 }
 
 $("resetBtn").addEventListener("click", reset);
@@ -720,5 +719,3 @@ setInterval(() => {
   $("scene").appendChild(element);
   setTimeout(() => element.remove(), 9500);
 }, 650);
-
-
